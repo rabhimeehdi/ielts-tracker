@@ -1,0 +1,37 @@
+name: IELTS Date Checker
+
+on:
+  schedule:
+    - cron: '*/10 * * * *' # يفحص كل 10 دقائق تلقائياً
+  workflow_dispatch: # يتيح لك تشغيله يدوياً للتجربة
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run bot
+        run: xvfb-run --auto-servernum python bot.py
+
+      - name: Commit updated dates.json
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add dates.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update dates" && git push)
